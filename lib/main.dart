@@ -8,8 +8,8 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://mvaujcjymykgakfcjvjt.supabase.co',
-    publishableKey: 'sb_publishable_7IYM29KIJL3aF7LW42TxLg_9oYcS5xC',
+    url: const String.fromEnvironment('SUPABASE_URL'),
+    publishableKey: const String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
   );
 
   AppErrorHandler.install();
