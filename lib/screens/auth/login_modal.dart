@@ -125,55 +125,58 @@ class _LoginModalState extends State<LoginModal> {
     required int? maxLength,
   }) => null;
 
-  @override
+ @override
   Widget build(BuildContext context) {
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       clipBehavior: Clip.antiAlias,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 850, maxHeight: 560),
-        child: Row(
-          children: [
-            // Panel izquierdo decorativo
-            Expanded(
-              child: Container(
-                color: AppTheme.lightGreenBg,
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Image.asset(
-                      'assets/images/logo_Neogenesis.png',
-                      height: 120,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.auto_awesome,
-                        size: 100,
-                        color: AppTheme.primaryGreen,
-                      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 850, maxHeight: 620),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 700;
+
+            final brandPanel = Container(
+              color: AppTheme.lightGreenBg,
+              padding: EdgeInsets.all(isWide ? 32 : 20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    'assets/images/logo_Neogenesis.png',
+                    height: isWide ? 120 : 72,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.auto_awesome,
+                      size: isWide ? 100 : 56,
+                      color: AppTheme.primaryGreen,
                     ),
-                    const SizedBox(height: 20),
-                    RichText(
-                      textAlign: TextAlign.center,
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textDark,
+                  ),
+                  SizedBox(height: isWide ? 20 : 10),
+                  RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontSize: isWide ? 22 : 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textDark,
+                      ),
+                      children: const [
+                        TextSpan(text: 'Bienvenido a\n'),
+                        TextSpan(
+                          text: 'NeoGenesis ',
+                          style: TextStyle(color: AppTheme.textDark),
                         ),
-                        children: [
-                          TextSpan(text: 'Bienvenido a\n'),
-                          TextSpan(
-                            text: 'NeoGenesis ',
-                            style: TextStyle(color: AppTheme.textDark),
-                          ),
-                          TextSpan(
-                            text: 'IA',
-                            style: TextStyle(color: AppTheme.primaryGreen),
-                          ),
-                        ],
-                      ),
+                        TextSpan(
+                          text: 'IA',
+                          style: TextStyle(color: AppTheme.primaryGreen),
+                        ),
+                      ],
                     ),
+                  ),
+                  if (isWide) ...[
                     const SizedBox(height: 12),
                     Text(
                       'Inicia sesión para acceder a todas las funcionalidades de la plataforma y gestionar tu información de manera segura.',
@@ -185,196 +188,202 @@ class _LoginModalState extends State<LoginModal> {
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-            ),
+            );
 
-            // Panel derecho con formulario
-            Expanded(
-              child: Container(
-                color: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 24,
-                ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Toggle Usuario / Empresa
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.grey[100],
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isEmpresa = false),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
+            final formPanel = Container(
+              color: Colors.white,
+              padding: EdgeInsets.symmetric(
+                horizontal: isWide ? 32 : 20,
+                vertical: 24,
+              ),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _isEmpresa = false),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: !_isEmpresa
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: !_isEmpresa
+                                      ? [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.05,
+                                            ),
+                                            blurRadius: 4,
+                                          ),
+                                        ]
+                                      : [],
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Usuario',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
                                     color: !_isEmpresa
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
-                                    boxShadow: !_isEmpresa
-                                        ? [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.05,
-                                              ),
-                                              blurRadius: 4,
-                                            ),
-                                          ]
-                                        : [],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Usuario',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: !_isEmpresa
-                                          ? AppTheme.primaryGreen
-                                          : Colors.grey[600],
-                                      fontSize: 13,
-                                    ),
+                                        ? AppTheme.primaryGreen
+                                        : Colors.grey[600],
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
                             ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isEmpresa = true),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => setState(() => _isEmpresa = true),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _isEmpresa
+                                      ? Colors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                  boxShadow: _isEmpresa
+                                      ? [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.05,
+                                            ),
+                                            blurRadius: 4,
+                                          ),
+                                        ]
+                                      : [],
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Empresa',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
                                     color: _isEmpresa
-                                        ? Colors.white
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
-                                    boxShadow: _isEmpresa
-                                        ? [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.05,
-                                              ),
-                                              blurRadius: 4,
-                                            ),
-                                          ]
-                                        : [],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    'Empresa',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: _isEmpresa
-                                          ? AppTheme.primaryGreen
-                                          : Colors.grey[600],
-                                      fontSize: 13,
-                                    ),
+                                        ? AppTheme.primaryGreen
+                                        : Colors.grey[600],
+                                    fontSize: 13,
                                   ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-
-                      Text(
-                        _isEmpresa
-                            ? 'Portal de Empresas'
-                            : 'Portal de Usuarios',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textDark,
-                        ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      _isEmpresa ? 'Portal de Empresas' : 'Portal de Usuarios',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textDark,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _isEmpresa
-                            ? 'Ingresa el NIT y tus credenciales'
-                            : 'Ingresa tus credenciales para continuar',
-                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Campo NIT
-                      if (_isEmpresa) ...[
-                        CustomTextField(
-                          controller: _nitController,
-                          hintText: 'NIT de la empresa',
-                          prefixIcon: Icons.business_outlined,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
-                          maxLength: 10,
-                          validator: FormValidators.companyNit,
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-
-                      // Campo correo
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _isEmpresa
+                          ? 'Ingresa el NIT y tus credenciales'
+                          : 'Ingresa tus credenciales para continuar',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_isEmpresa) ...[
                       CustomTextField(
-                        controller: _emailController,
-                        hintText: 'Correo electrónico',
-                        prefixIcon: Icons.email_outlined,
-                        keyboardType: TextInputType.emailAddress,
-                        inputFormatters: [FormValidators.emailInputFormatter],
-                        maxLength: 254,
-                        buildCounter: _hideCounter,
-                        validator: FormValidators.email,
+                        controller: _nitController,
+                        hintText: 'NIT de la empresa',
+                        prefixIcon: Icons.business_outlined,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        maxLength: 10,
+                        validator: FormValidators.companyNit,
                       ),
                       const SizedBox(height: 14),
-
-                      // Campo contraseña
-                      CustomTextField(
-                        controller: _passwordController,
-                        hintText: 'Contraseña',
-                        prefixIcon: Icons.lock_outline,
-                        obscureText: _obscurePassword,
-                        suffixIcon: _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        onSuffixPressed: () {
-                          setState(() {
-                            _obscurePassword = !_obscurePassword;
-                          });
-                        },
-                        validator: (value) => value == null || value.isEmpty
-                            ? 'Ingresa tu contraseña'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Botón reutilizable
-                      SizedBox(
-                        width: double.infinity,
-                        height: 45,
-                        child: CustomButton(
-                          text: 'Iniciar sesión',
-                          onPressed: _signIn,
-                          isLoading: _isLoading,
-                        ),
-                      ),
                     ],
-                  ),
+                    CustomTextField(
+                      controller: _emailController,
+                      hintText: 'Correo electrónico',
+                      prefixIcon: Icons.email_outlined,
+                      keyboardType: TextInputType.emailAddress,
+                      inputFormatters: [FormValidators.emailInputFormatter],
+                      maxLength: 254,
+                      buildCounter: _hideCounter,
+                      validator: FormValidators.email,
+                    ),
+                    const SizedBox(height: 14),
+                    CustomTextField(
+                      controller: _passwordController,
+                      hintText: 'Contraseña',
+                      prefixIcon: Icons.lock_outline,
+                      obscureText: _obscurePassword,
+                      suffixIcon: _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      onSuffixPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                      validator: (value) => value == null || value.isEmpty
+                          ? 'Ingresa tu contraseña'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 45,
+                      child: CustomButton(
+                        text: 'Iniciar sesión',
+                        onPressed: _signIn,
+                        isLoading: _isLoading,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+            );
+
+            if (isWide) {
+              return Row(
+                children: [
+                  Expanded(child: brandPanel),
+                  Expanded(child: formPanel),
+                ],
+              );
+            }
+
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  brandPanel,
+                  formPanel,
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
