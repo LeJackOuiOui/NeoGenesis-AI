@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../config/theme/app_theme.dart';
 
@@ -9,7 +8,7 @@ class _Slide {
   final String title;
   final String subtitle;
 
-  /// Foto o ilustración de fondo (.svg, .png, .jpg).
+  /// Imagen rasterizada de fondo (.webp, .png o .jpg).
   /// Si es null se usa el degradado de marca con el logo.
   final String? image;
 
@@ -27,40 +26,58 @@ class HomeCarousel extends StatefulWidget {
 class _HomeCarouselState extends State<HomeCarousel> {
   static const _slides = [
     _Slide(
-      image: 'assets/images/carousel_1.svg',
+      image: 'assets/images/carousel_1.webp',
       title: 'Optimiza la Gestión Humana',
       subtitle:
           'Potencia el desarrollo de tu equipo con herramientas inteligentes.',
     ),
     _Slide(
-      image: 'assets/images/carousel_2.svg',
+      image: 'assets/images/carousel_2.webp',
       title: 'Selección de Talento con IA',
       subtitle: 'Compara hojas de vida con cada vacante y ahorra tiempo.',
     ),
     _Slide(
-      image: 'assets/images/carousel_3.svg',
+      image: 'assets/images/carousel_3.webp',
       title: 'Toma de Decisiones con IA',
       subtitle: 'Analíticas avanzadas en tiempo real para tu organización.',
     ),
   ];
 
   final PageController _controller = PageController();
+  final ValueNotifier<int> _page = ValueNotifier<int>(0);
   Timer? _timer;
-  int _page = 0;
+  bool _precached = false;
 
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || !_controller.hasClients) return;
-      _goTo((_page + 1) % _slides.length, const Duration(milliseconds: 600));
+      _goTo(
+        (_page.value + 1) % _slides.length,
+        const Duration(milliseconds: 600),
+      );
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
+    for (final slide in _slides) {
+      final path = slide.image;
+      if (path != null) {
+        precacheImage(AssetImage(path), context);
+      }
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _controller.dispose();
+    _page.dispose();
     super.dispose();
   }
 
@@ -72,9 +89,10 @@ class _HomeCarouselState extends State<HomeCarousel> {
     );
   }
 
-  void _next() => _goTo((_page + 1) % _slides.length);
+  void _next() => _goTo((_page.value + 1) % _slides.length);
 
-  void _previous() => _goTo((_page - 1 + _slides.length) % _slides.length);
+  void _previous() =>
+      _goTo((_page.value - 1 + _slides.length) % _slides.length);
 
   @override
   Widget build(BuildContext context) {
@@ -88,9 +106,10 @@ class _HomeCarouselState extends State<HomeCarousel> {
             children: [
               PageView.builder(
                 controller: _controller,
-                onPageChanged: (index) => setState(() => _page = index),
+                onPageChanged: (index) => _page.value = index,
                 itemCount: _slides.length,
-                itemBuilder: (context, index) => _SlideCard(_slides[index]),
+                itemBuilder: (context, index) =>
+                    RepaintBoundary(child: _SlideCard(_slides[index])),
               ),
               Positioned(
                 left: 16,
@@ -120,23 +139,28 @@ class _HomeCarouselState extends State<HomeCarousel> {
                 bottom: 10,
                 left: 0,
                 right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < _slides.length; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: i == _page ? 18 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: i == _page ? 0.95 : 0.5,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _page,
+                  builder: (context, currentPage, _) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < _slides.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: i == currentPage ? 18 : 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(
+                                alpha: i == currentPage ? 0.95 : 0.5,
+                              ),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -180,33 +204,20 @@ class _SlideCard extends StatelessWidget {
 
   const _SlideCard(this.slide);
 
-  Widget _fallback() {
-    return Container(
-      color: Colors.grey[300],
-      child: const Center(
-        child: Icon(Icons.broken_image, size: 48, color: Colors.grey),
-      ),
-    );
-  }
-
   Widget _background() {
     final image = slide.image;
     if (image != null) {
-      if (image.toLowerCase().endsWith('.svg')) {
-        return SvgPicture.asset(
-          image,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            debugPrint('Error cargando SVG $image: $error');
-            return _fallback();
-          },
-        );
-      }
-
       return Image.asset(
         image,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _fallback(),
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (context, error, stackTrace) => Container(
+          color: Colors.grey[300],
+          child: const Center(
+            child: Icon(Icons.broken_image, size: 48, color: Colors.grey),
+          ),
+        ),
       );
     }
 
