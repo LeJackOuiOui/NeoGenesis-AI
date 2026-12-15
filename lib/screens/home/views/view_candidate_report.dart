@@ -14,7 +14,7 @@ import '../../../data/models/vacancy_model.dart';
 import '../../../data/services/candidate_report_service.dart';
 import '../../../data/services/vacancy_service.dart';
 import '../../../main.dart';
-import 'app_page_background.dart';
+import '../../../core/widgets/app_page_background.dart';
 
 class ViewCandidateReport extends StatefulWidget {
   const ViewCandidateReport({super.key});

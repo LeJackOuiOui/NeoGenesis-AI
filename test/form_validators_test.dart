@@ -45,7 +45,10 @@ void main() {
 
     test('valida números, contraseñas y confirmación', () {
       expect(FormValidators.positiveNumber('1,25', allowZero: true), isNull);
-      expect(FormValidators.positiveNumber('1,234', allowZero: true), isNotNull);
+      expect(
+        FormValidators.positiveNumber('1,234', allowZero: true),
+        isNotNull,
+      );
       expect(FormValidators.positiveNumber('abc', allowZero: true), isNotNull);
       expect(FormValidators.positiveNumber('-1', allowZero: true), isNotNull);
       expect(FormValidators.password('Password123'), isNull);

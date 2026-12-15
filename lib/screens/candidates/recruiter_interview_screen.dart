@@ -1,7 +1,7 @@
-import '../../../main.dart';
+import '../../main.dart';
 import 'package:flutter/material.dart';
-import '../../../data/services/candidate_selection_service.dart';
-import 'view_horarios.dart';
+import '../../data/services/candidate_selection_service.dart';
+import '../home/views/view_horarios.dart';
 
 class RecruiterInterviewScreen extends StatefulWidget {
   final String vacancyId;

@@ -10,7 +10,7 @@ import '../../../data/services/vacancy_service.dart';
 import '../../../main.dart';
 import 'view_evaluacion_candidatos.dart';
 import 'view_horarios.dart';
-import 'recruiter_interview_screen.dart';
+import '../../candidates/recruiter_interview_screen.dart';
 
 class ViewVacantes extends StatefulWidget {
   const ViewVacantes({super.key});

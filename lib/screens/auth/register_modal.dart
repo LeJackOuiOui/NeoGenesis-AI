@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../config/theme/app_theme.dart';
-import '../../../core/utils/app_error_handler.dart';
-import '../../../core/utils/validators.dart';
-import '../../../main.dart';
+import '../../config/theme/app_theme.dart';
+import '../../core/utils/app_error_handler.dart';
+import '../../core/utils/validators.dart';
+import '../../main.dart';
 
 class RegisterModal extends StatefulWidget {
   final bool isRRHH;

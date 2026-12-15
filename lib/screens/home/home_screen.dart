@@ -1,19 +1,22 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../config/theme/app_theme.dart';
 import '../../core/utils/app_error_handler.dart';
 import 'widgets/custom_sidebar.dart';
-import 'widgets/view_inicio.dart';
-import 'widgets/view_vacantes.dart';
-import 'widgets/view_logs.dart';
-import 'widgets/view_perfil.dart';
-import 'widgets/view_registros.dart';
-import 'widgets/view_mi_cv.dart';
-import 'widgets/view_hr_assistant.dart';
-import 'widgets/view_hr_assistant_inbox.dart';
-import 'widgets/view_candidate_report.dart';
-import 'widgets/view_candidate_cv_library.dart';
+import 'views/view_dashboard.dart';
+import 'views/view_inicio.dart';
+import 'views/view_vacantes.dart';
+import 'views/view_logs.dart';
+import 'views/view_perfil.dart';
+import 'views/view_registros.dart';
+import 'views/view_mi_cv.dart';
+import 'views/view_hr_assistant.dart';
+import 'views/view_hr_assistant_inbox.dart';
+import 'views/view_candidate_report.dart';
+import 'views/view_candidate_cv_library.dart';
 import '../../main.dart';
 import '../auth/login_modal.dart';
 import '../auth/register_modal.dart';
@@ -30,6 +33,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool? _sidebarExpanded;
   late final StreamSubscription<AuthState> _authSubscription;
 
+  bool get _isLoggedIn => supabase.auth.currentSession != null;
+
   bool get _isAdmin {
     final role =
         (supabase.auth.currentUser?.userMetadata?['role'] as String?)
@@ -43,14 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final role = metadata?['role']?.toString().toLowerCase();
     return metadata?['isRRHH'] == true ||
         role == 'responsable rrhh' ||
-        role == 'responsable de recursos humanos';
-  }
-
-  bool get _isRecruiter {
-    final role = supabase.auth.currentUser?.userMetadata?['role']
-        ?.toString()
-        .toLowerCase();
-    return role == 'reclutador';
+        role == 'responsable de recursos humanos' ||
+        role == 'reclutador';
   }
 
   @override
@@ -58,19 +57,12 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
 
     _authSubscription = supabase.auth.onAuthStateChange.listen((data) {
-      final session = data.session;
-      final event = data.event;
-
-      if (mounted) {
-        setState(() {
-          if (event == AuthChangeEvent.signedIn || session != null) {
-            if (_selectedIndex == 0) {
-              _selectedIndex = 0;
-            }
-          } else if (session == null && _selectedIndex != 0) {
-            _selectedIndex = 0;
-          }
-        });
+      if (!mounted) return;
+      // Al iniciar o cerrar sesión se vuelve al inicio: landing pública o
+      // dashboard del rol, según corresponda.
+      if (data.event == AuthChangeEvent.signedIn ||
+          data.event == AuthChangeEvent.signedOut) {
+        setState(() => _selectedIndex = 0);
       }
     });
   }
@@ -81,7 +73,25 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  /// Sin sesión: landing pública. Con sesión: dashboard según el rol.
+  Widget _buildHome() {
+    if (!_isLoggedIn) {
+      return ViewInicio(
+        onRegisterPressed: _showRegisterOptionsModal,
+        onLoginPressed: _showLoginOptionsModal,
+      );
+    }
+    return ViewDashboard(
+      isAdmin: _isAdmin,
+      isRRHH: _isRRHH,
+      onNavigate: _onTabSelected,
+    );
+  }
+
   Widget _buildCurrentView() {
+    // Sin sesión solo existe la landing, sin importar el índice seleccionado.
+    if (!_isLoggedIn) return _buildHome();
+
     switch (_selectedIndex) {
       case 1:
         return const ViewVacantes();
@@ -90,29 +100,27 @@ class _HomeScreenState extends State<HomeScreen> {
       case 3:
         return (!_isAdmin && !_isRRHH)
             ? const ViewPerfil()
-            : (_isAdmin ? const ViewRegistros() : const ViewInicio());
+            : (_isAdmin ? const ViewRegistros() : _buildHome());
       case 4:
         if (_isAdmin) return const ViewRegistros();
-        return (!_isRRHH && supabase.auth.currentSession != null)
-            ? const ViewHrAssistant()
-            : const ViewInicio();
+        return !_isRRHH ? const ViewHrAssistant() : _buildHome();
       case 5:
-        return _isAdmin ? const ViewLogs() : const ViewInicio();
+        return _isAdmin ? const ViewLogs() : _buildHome();
       case 6:
         return (_isAdmin || _isRRHH)
             ? const ViewHrAssistantInbox()
-            : const ViewInicio();
+            : _buildHome();
       case 7:
-        return (_isAdmin || _isRRHH || _isRecruiter)
+        return (_isAdmin || _isRRHH)
             ? const ViewCandidateReport()
-            : const ViewInicio();
+            : _buildHome();
       case 8:
-        return (_isAdmin || _isRRHH || _isRecruiter)
+        return (_isAdmin || _isRRHH)
             ? const ViewCandidateCvLibrary()
-            : const ViewInicio();
+            : _buildHome();
       case 0:
       default:
-        return const ViewInicio();
+        return _buildHome();
     }
   }
 
@@ -276,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLoggedIn = supabase.auth.currentSession != null;
+    final isLoggedIn = _isLoggedIn;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -290,7 +298,6 @@ class _HomeScreenState extends State<HomeScreen> {
           isLoggedIn: isLoggedIn,
           isAdmin: _isAdmin,
           isRRHH: _isRRHH,
-          isRecruiter: _isRecruiter,
           isExpanded: isSidebarExpanded,
           onNavigationSelected: _onTabSelected,
           onHoverChanged: canExpandOnHover
@@ -329,7 +336,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     isLoggedIn: isLoggedIn,
                     isAdmin: _isAdmin,
                     isRRHH: _isRRHH,
-                    isRecruiter: _isRecruiter,
                     isExpanded: true,
                     onNavigationSelected: (index) {
                       Navigator.pop(context);

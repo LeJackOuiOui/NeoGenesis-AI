@@ -95,7 +95,8 @@ class FormValidators {
         .map((skill) => skill.trim())
         .where((skill) => skill.isNotEmpty)
         .toList();
-    if (entries.isEmpty) return required ? 'Ingresa al menos una habilidad.' : null;
+    if (entries.isEmpty)
+      return required ? 'Ingresa al menos una habilidad.' : null;
     if (entries.any((skill) => skill.length > 100)) {
       return 'Cada habilidad debe tener entre 1 y 100 caracteres.';
     }

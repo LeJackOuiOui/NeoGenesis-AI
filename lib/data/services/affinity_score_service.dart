@@ -48,8 +48,7 @@ class AffinityScoreService {
           .where(candidateSkills.contains)
           .length;
 
-      skillsScore =
-          (matchingSkills / normalizedRequiredSkills.length) * 50;
+      skillsScore = (matchingSkills / normalizedRequiredSkills.length) * 50;
     } else {
       skillsScore = 50;
     }
@@ -72,8 +71,7 @@ class AffinityScoreService {
       manualWeight: manualWeight,
     );
 
-    return (semanticScore * semanticWeight) +
-        (manualScore * manualWeight);
+    return (semanticScore * semanticWeight) + (manualScore * manualWeight);
   }
 
   /// Valida los pesos utilizados para calcular el puntaje final.
@@ -85,17 +83,13 @@ class AffinityScoreService {
         semanticWeight > 1 ||
         manualWeight < 0 ||
         manualWeight > 1) {
-      throw ArgumentError(
-        'Los pesos deben estar entre 0 y 1.',
-      );
+      throw ArgumentError('Los pesos deben estar entre 0 y 1.');
     }
 
     const tolerance = 0.0001;
 
     if ((semanticWeight + manualWeight - 1).abs() > tolerance) {
-      throw ArgumentError(
-        'La suma de los pesos debe ser igual a 1.',
-      );
+      throw ArgumentError('La suma de los pesos debe ser igual a 1.');
     }
   }
 
@@ -130,8 +124,7 @@ class AffinityScoreService {
       return 0;
     }
 
-    final cosine =
-        dotProduct / (sqrt(magnitudeA) * sqrt(magnitudeB));
+    final cosine = dotProduct / (sqrt(magnitudeA) * sqrt(magnitudeB));
 
     // Convierte [-1, 1] a [0, 100].
     final normalizedScore = ((cosine + 1) / 2) * 100;
@@ -179,9 +172,7 @@ class AffinityScoreService {
       );
     }).toList();
 
-    results.sort(
-      (a, b) => b.finalScore.compareTo(a.finalScore),
-    );
+    results.sort((a, b) => b.finalScore.compareTo(a.finalScore));
 
     return results;
   }
@@ -194,21 +185,18 @@ class AffinityScoreService {
     required List<Candidate> candidates,
     required EmbeddingService embeddingService,
   }) async {
-    final jobEmbedding =
-        await embeddingService.generateEmbedding(jobDescription);
+    final jobEmbedding = await embeddingService.generateEmbedding(
+      jobDescription,
+    );
 
     final semanticScores = <String, double>{};
 
     for (final candidate in candidates) {
-      final candidateEmbedding =
-          await embeddingService.generateEmbedding(
+      final candidateEmbedding = await embeddingService.generateEmbedding(
         candidate.cvText,
       );
 
-      final score = calculateCosineSimilarity(
-        jobEmbedding,
-        candidateEmbedding,
-      );
+      final score = calculateCosineSimilarity(jobEmbedding, candidateEmbedding);
 
       semanticScores[candidate.id] = score;
     }

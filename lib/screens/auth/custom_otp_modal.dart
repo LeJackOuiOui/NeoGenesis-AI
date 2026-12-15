@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../config/theme/app_theme.dart';
-import '../../../core/utils/app_error_handler.dart';
-import '../../../data/services/api_service.dart';
+import '../../config/theme/app_theme.dart';
+import '../../core/utils/app_error_handler.dart';
+import '../../data/services/api_service.dart';
 
 class OtpVerificationDialog extends StatefulWidget {
   final String email;

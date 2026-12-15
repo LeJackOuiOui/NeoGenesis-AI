@@ -7,7 +7,6 @@ class CustomSidebar extends StatelessWidget {
   final bool isLoggedIn;
   final bool isAdmin;
   final bool isRRHH;
-  final bool isRecruiter;
   final ValueChanged<int> onNavigationSelected;
   final ValueChanged<bool> onHoverChanged;
   final VoidCallback onToggle;
@@ -22,7 +21,6 @@ class CustomSidebar extends StatelessWidget {
     required this.isLoggedIn,
     this.isAdmin = false,
     this.isRRHH = false,
-    this.isRecruiter = false,
     required this.onNavigationSelected,
     required this.onHoverChanged,
     required this.onToggle,
@@ -32,7 +30,7 @@ class CustomSidebar extends StatelessWidget {
   });
 
   static const _items = [
-    _SidebarItem(label: 'Inicio', icon: Icons.home_outlined),
+    _SidebarItem(label: 'Panel', icon: Icons.dashboard_outlined),
     _SidebarItem(label: 'Vacantes', icon: Icons.work_outline),
     _SidebarItem(label: 'Perfil', icon: Icons.person_outline),
   ];
@@ -205,7 +203,7 @@ class CustomSidebar extends StatelessWidget {
                               6,
                             ),
 
-                          if (isAdmin || isRRHH || isRecruiter)
+                          if (isAdmin || isRRHH)
                             _buildNavigationItem(
                               context,
                               const _SidebarItem(
@@ -215,7 +213,7 @@ class CustomSidebar extends StatelessWidget {
                               7,
                             ),
 
-                          if (isAdmin || isRRHH || isRecruiter)
+                          if (isAdmin || isRRHH)
                             _buildNavigationItem(
                               context,
                               const _SidebarItem(

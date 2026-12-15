@@ -167,7 +167,8 @@ class CandidateService {
       throw ArgumentError('Selecciona un nivel de educación válido.');
     }
     final skills = resumeData['skills'];
-    if (skills is! List || skills.any((skill) => skill.toString().trim().isEmpty)) {
+    if (skills is! List ||
+        skills.any((skill) => skill.toString().trim().isEmpty)) {
       throw ArgumentError('Ingresa al menos una habilidad válida.');
     }
     final skillError = FormValidators.skills(

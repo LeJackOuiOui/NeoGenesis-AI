@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../config/theme/app_theme.dart';
+import '../../config/theme/app_theme.dart';
 
 class AppPageBackground extends StatelessWidget {
   const AppPageBackground({super.key, required this.child});

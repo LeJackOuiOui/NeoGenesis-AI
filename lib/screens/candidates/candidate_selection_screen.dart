@@ -6,7 +6,7 @@ import '../../data/models/candidate.dart';
 import '../../data/models/candidate_match.dart';
 import '../../data/models/candidate_selection.dart';
 import '../../data/services/candidate_selection_service.dart';
-import 'widgets/custom_card.dart';
+import '../../core/widgets/custom_card.dart';
 
 class CandidateSelectionScreen extends StatefulWidget {
   final List<CandidateMatch> rankedCandidates;

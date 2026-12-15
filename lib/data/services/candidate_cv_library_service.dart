@@ -154,9 +154,7 @@ class CandidateCvLibraryService {
     );
     if (candidateEmail.isNotEmpty) {
       for (final entry in profilesByUser.entries) {
-        if (_normalizeSearchText(
-              entry.value['email']?.toString() ?? '',
-            ) ==
+        if (_normalizeSearchText(entry.value['email']?.toString() ?? '') ==
             candidateEmail) {
           return entry.key;
         }

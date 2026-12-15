@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -45,10 +44,7 @@ class CustomTextField extends StatelessWidget {
         prefixIcon: Icon(prefixIcon, size: 20),
         suffixIcon: suffixIcon == null
             ? null
-            : IconButton(
-                icon: Icon(suffixIcon),
-                onPressed: onSuffixPressed,
-              ),
+            : IconButton(icon: Icon(suffixIcon), onPressed: onSuffixPressed),
       ),
     );
   }

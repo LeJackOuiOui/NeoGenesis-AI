@@ -11,7 +11,7 @@ import '../../../data/models/candidate_cv_library_item.dart';
 import '../../../data/models/candidate_model.dart';
 import '../../../data/services/candidate_cv_library_service.dart';
 import '../../../main.dart';
-import 'app_page_background.dart';
+import '../../../core/widgets/app_page_background.dart';
 
 class ViewCandidateCvLibrary extends StatefulWidget {
   const ViewCandidateCvLibrary({super.key});

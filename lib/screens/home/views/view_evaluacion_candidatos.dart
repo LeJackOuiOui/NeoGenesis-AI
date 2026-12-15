@@ -8,7 +8,7 @@ import '../../../data/models/job.dart';
 import '../../../data/models/vacancy_model.dart';
 import '../../../data/services/vacancy_service.dart';
 import '../../../main.dart';
-import '../candidate_ranking_screen.dart';
+import '../../candidates/candidate_ranking_screen.dart';
 
 class ViewEvaluacionCandidatos extends StatefulWidget {
   final VacancyModel vacancy;

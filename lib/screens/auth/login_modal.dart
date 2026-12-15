@@ -8,8 +8,8 @@ import '../../core/utils/validators.dart';
 import '../../data/services/api_service.dart';
 import '../../data/services/audit_service.dart';
 import '../../main.dart';
-import '../home/widgets/custom_text_field.dart';
-import '../home/widgets/custom_button.dart';
+import '../../core/widgets/custom_text_field.dart';
+import '../../core/widgets/custom_button.dart';
 
 class LoginModal extends StatefulWidget {
   const LoginModal({super.key});
@@ -125,18 +125,19 @@ class _LoginModalState extends State<LoginModal> {
     required int? maxLength,
   }) => null;
 
- @override
+  @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isWide = size.width >= 800 && size.height >= 560;
+
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 850, maxHeight: 620),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 700;
-
+        child: Builder(
+          builder: (context) {
             final brandPanel = Container(
               color: AppTheme.lightGreenBg,
               padding: EdgeInsets.all(isWide ? 32 : 20),
@@ -368,7 +369,11 @@ class _LoginModalState extends State<LoginModal> {
               return Row(
                 children: [
                   Expanded(child: brandPanel),
-                  Expanded(child: formPanel),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: formPanel,
+                    ), // scroll también aquí
+                  ),
                 ],
               );
             }
@@ -377,10 +382,7 @@ class _LoginModalState extends State<LoginModal> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  brandPanel,
-                  formPanel,
-                ],
+                children: [brandPanel, formPanel],
               ),
             );
           },
