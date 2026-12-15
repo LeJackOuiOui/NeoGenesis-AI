@@ -42,7 +42,7 @@ export function getLlmConfig(): LlmConfig | null {
     apiKey,
     baseUrl: (Deno.env.get('LLM_BASE_URL') ?? 'https://api.openai.com/v1').replace(/\/+$/, ''),
     model: Deno.env.get('LLM_MODEL') ?? Deno.env.get('OPENAI_MODEL') ?? 'gpt-4o-mini',
-    reasoningEffort: Deno.env.get('LLM_REASONING_EFFORT') || undefined,
+    reasoningEffort: Deno.env.get('LLM_REASONING_EFFORT') || 'minimal',
   };
 }
 
