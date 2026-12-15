@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { completeJson, getLlmConfig, type LlmConfig } from '../_shared/llm.ts';
+import { completeJson, getLlmConfig, LlmError, type LlmConfig } from '../_shared/llm.ts';
 import { getWebSearchMode, searchWeb } from '../_shared/web_search.ts';
 
 const corsHeaders = {
@@ -10,6 +10,7 @@ const corsHeaders = {
 const MAX_QUESTION_LENGTH = 2000;
 const MAX_DOCUMENTS = 100;
 const MAX_CONTEXT_DOCUMENTS = 5;
+const DEFAULT_LLM_TIMEOUT_MS = 40_000;
 const WEB_NOTICE =
   'Esta respuesta viene de información general encontrada en internet; no corresponde a una política interna de la empresa. Confírmala con RRHH antes de actuar.';
 const HUMAN_HANDOFF =
@@ -35,6 +36,14 @@ type Profile = {
   email: string;
   role: string;
 };
+
+function getLlmTimeoutMs(): number {
+  const raw = Number(Deno.env.get('LLM_TIMEOUT_MS'));
+  if (Number.isFinite(raw) && raw >= 5_000 && raw <= 120_000) {
+    return Math.floor(raw);
+  }
+  return DEFAULT_LLM_TIMEOUT_MS;
+}
 
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -117,6 +126,9 @@ Deno.serve(async (request) => {
     return json({ error: 'No se pudo registrar tu consulta. Intenta de nuevo.' }, 500);
   }
 
+  let stage: 'init' | 'internal' | 'web' = 'init';
+  const llmTimeoutMs = getLlmTimeoutMs();
+
   try {
     const webMode = getWebSearchMode();
 
@@ -127,6 +139,7 @@ Deno.serve(async (request) => {
 
     // 1) Base de conocimiento interna (se omite si WEB_SEARCH_MODE=only).
     if (webMode !== 'only') {
+      stage = 'internal';
       const { data: documents, error: knowledgeError } = await adminClient
         .from('hr_knowledge_documents')
         .select('id, title, area, content')
@@ -146,7 +159,7 @@ Deno.serve(async (request) => {
           terminos: [...tokenize(question)],
         });
       } else {
-        const internal = await answerFrom(llm, question, relevantDocuments, 'internal');
+        const internal = await answerFrom(llm, question, relevantDocuments, 'internal', llmTimeoutMs);
         if (internal) {
           const saved = await saveAnswer(adminClient, interaction.id, {
             answer: internal.answer,
@@ -160,6 +173,7 @@ Deno.serve(async (request) => {
 
     // 2) Internet (solo si WEB_SEARCH_MODE es fallback u only).
     if (webMode !== 'off') {
+      stage = 'web';
       const results = await searchWeb(question);
       console.log('Búsqueda web:', { modo: webMode, resultados: results.length });
       if (results.length > 0) {
@@ -169,7 +183,7 @@ Deno.serve(async (request) => {
           area: hostOf(result.url),
           content: `${result.content}\nURL: ${result.url}`,
         }));
-        const web = await answerFrom(llm, question, webDocuments, 'web');
+        const web = await answerFrom(llm, question, webDocuments, 'web', llmTimeoutMs);
         if (web) {
           const saved = await saveAnswer(adminClient, interaction.id, {
             answer: `${WEB_NOTICE}\n\n${web.answer}`,
@@ -183,7 +197,17 @@ Deno.serve(async (request) => {
 
     return await handOff(adminClient, interaction.id, []);
   } catch (error) {
-    console.error('Falló la respuesta automática; se deriva la consulta a RRHH.', error);
+    const isAbort = error instanceof DOMException && error.name === 'AbortError';
+    const isLlmErr = error instanceof LlmError;
+    console.error('Falló la respuesta automática; se deriva la consulta a RRHH.', {
+      stage,
+      isAbort,
+      isLlmError: isLlmErr,
+      llmStatus: isLlmErr ? error.status : undefined,
+      model: llm?.model,
+      timeoutMs: llmTimeoutMs,
+      error,
+    });
     try {
       return await handOff(adminClient, interaction.id, []);
     } catch (handoffError) {
@@ -225,8 +249,9 @@ async function answerFrom(
   question: string,
   documents: KnowledgeDocument[],
   kind: 'internal' | 'web',
+  timeoutMs: number,
 ) {
-  const modelAnswer = await askModel(llm, question, documents, kind);
+  const modelAnswer = await askModel(llm, question, documents, kind, timeoutMs);
   const allowedIds = new Set(documents.map((document) => document.id));
   const citedIds = Array.isArray(modelAnswer.source_ids)
     ? modelAnswer.source_ids.filter(
@@ -271,6 +296,7 @@ async function askModel(
   question: string,
   documents: KnowledgeDocument[],
   kind: 'internal' | 'web',
+  timeoutMs: number,
 ) {
   const webRules = kind === 'web'
     ? ' Los documentos provienen de búsquedas en internet: son información general y pública, no políticas de la empresa. Responde solo con lo que digan y no afirmes que es la política de la empresa.'
@@ -306,7 +332,7 @@ async function askModel(
       required: ['answerable', 'answer', 'confidence', 'source_ids'],
     },
     maxTokens: 2000,
-    timeoutMs: 20_000,
+    timeoutMs,
   });
 }
 
