@@ -25,17 +25,18 @@ class HomeCarousel extends StatefulWidget {
 class _HomeCarouselState extends State<HomeCarousel> {
   static const _slides = [
     _Slide(
-      image: 'assets/images/carrusel_1.jpeg',
+      image: 'assets/images/carousel_1.svg',
       title: 'Optimiza la Gestión Humana',
       subtitle:
           'Potencia el desarrollo de tu equipo con herramientas inteligentes.',
     ),
     _Slide(
+      image: 'assets/images/carousel_2.svg',
       title: 'Selección de Talento con IA',
       subtitle: 'Compara hojas de vida con cada vacante y ahorra tiempo.',
     ),
     _Slide(
-      image: 'assets/images/carrusel_1.jpeg',
+      image: 'assets/images/carousel_3.svg',
       title: 'Toma de Decisiones con IA',
       subtitle: 'Analíticas avanzadas en tiempo real para tu organización.',
     ),
