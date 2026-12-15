@@ -51,14 +51,25 @@ export function getLlmConfig(): LlmConfig | null {
  *
  * Primero usa `json_schema` (salida estructurada). Si el proveedor o el modelo
  * no lo soporta (HTTP 400/422), reintenta con `json_object` y el esquema
- * dentro del prompt. En ambos casos se valida que la respuesta sea JSON.
+ * dentro del prompt compartiendo el presupuesto restante de `timeoutMs`.
+ * En ambos casos se valida que la respuesta sea JSON.
  * Un timeout lanza `AbortError`; un error del proveedor lanza `LlmError`.
  */
 export async function completeJson<T>(config: LlmConfig, request: JsonRequest): Promise<T> {
-  const structured = await send(config, request, {
-    type: 'json_schema',
-    json_schema: { name: request.schemaName, strict: true, schema: request.schema },
-  }, request.system);
+  const startedAt = Date.now();
+  const baseTimeoutMs = Math.max(1000, request.timeoutMs);
+
+  const structured = await send(
+    config,
+    request,
+    {
+      type: 'json_schema',
+      json_schema: { name: request.schemaName, strict: true, schema: request.schema },
+    },
+    request.system,
+    baseTimeoutMs,
+    'json_schema',
+  );
 
   if (structured.ok) return parseContent<T>(await structured.json());
 
@@ -67,13 +78,34 @@ export async function completeJson<T>(config: LlmConfig, request: JsonRequest): 
     throw new LlmError('El proveedor de IA respondió con error.', structured.status, structuredError);
   }
 
+  const elapsedMs = Date.now() - startedAt;
+  const remainingTimeoutMs = baseTimeoutMs - elapsedMs;
+  if (remainingTimeoutMs <= 250) {
+    throw new DOMException(
+      `Tiempo agotado tras rechazar json_schema (timeoutMs=${baseTimeoutMs}, elapsedMs=${elapsedMs}, model=${config.model}, baseUrl=${config.baseUrl})`,
+      'AbortError',
+    );
+  }
+
   console.warn(
     'El proveedor rechazó json_schema; se reintenta con json_object.',
     structured.status,
+    `remainingTimeoutMs=${remainingTimeoutMs}`,
     structuredError.slice(0, 300),
   );
-  const fallbackSystem = `${request.system}\n\nResponde únicamente con un objeto JSON válido, sin texto adicional ni bloques de código, que cumpla este esquema JSON:\n${JSON.stringify(request.schema)}`;
-  const fallback = await send(config, request, { type: 'json_object' }, fallbackSystem);
+
+  const fallbackSystem =
+    `${request.system}\n\nResponde únicamente con un objeto JSON válido, sin texto adicional ni bloques de código, que cumpla este esquema JSON:\n${JSON.stringify(request.schema)}`;
+
+  const fallback = await send(
+    config,
+    request,
+    { type: 'json_object' },
+    fallbackSystem,
+    remainingTimeoutMs,
+    'json_object',
+  );
+
   if (!fallback.ok) {
     throw new LlmError('El proveedor de IA respondió con error.', fallback.status, await fallback.text());
   }
@@ -85,6 +117,8 @@ async function send(
   request: JsonRequest,
   responseFormat: Record<string, unknown>,
   system: string,
+  timeoutMs: number,
+  phase: 'json_schema' | 'json_object',
 ): Promise<Response> {
   const body: Record<string, unknown> = {
     model: config.model,
@@ -99,7 +133,15 @@ async function send(
   if (config.reasoningEffort) body.reasoning_effort = config.reasoningEffort;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), request.timeoutMs);
+  const timeout = setTimeout(() => {
+    controller.abort(
+      new DOMException(
+        `Request aborted after ${timeoutMs}ms (phase=${phase}, model=${config.model}, baseUrl=${config.baseUrl})`,
+        'AbortError',
+      ),
+    );
+  }, timeoutMs);
+
   try {
     return await fetch(`${config.baseUrl}/chat/completions`, {
       method: 'POST',
