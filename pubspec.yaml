@@ -40,6 +40,7 @@ dependencies:
   printing: ^5.15.1
   file_saver: ^0.4.0
   archive: ^4.5.2
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:

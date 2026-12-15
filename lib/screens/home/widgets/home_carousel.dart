@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../config/theme/app_theme.dart';
 
@@ -8,7 +9,8 @@ class _Slide {
   final String title;
   final String subtitle;
 
-  /// Foto de fondo. Si es null se usa el degradado de marca con el logo.
+  /// Foto o ilustración de fondo (.svg, .png, .jpg).
+  /// Si es null se usa el degradado de marca con el logo.
   final String? image;
 
   const _Slide({required this.title, required this.subtitle, this.image});
@@ -178,18 +180,33 @@ class _SlideCard extends StatelessWidget {
 
   const _SlideCard(this.slide);
 
+  Widget _fallback() {
+    return Container(
+      color: Colors.grey[300],
+      child: const Center(
+        child: Icon(Icons.broken_image, size: 48, color: Colors.grey),
+      ),
+    );
+  }
+
   Widget _background() {
     final image = slide.image;
     if (image != null) {
+      if (image.toLowerCase().endsWith('.svg')) {
+        return SvgPicture.asset(
+          image,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            debugPrint('Error cargando SVG $image: $error');
+            return _fallback();
+          },
+        );
+      }
+
       return Image.asset(
         image,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          color: Colors.grey[300],
-          child: const Center(
-            child: Icon(Icons.broken_image, size: 48, color: Colors.grey),
-          ),
-        ),
+        errorBuilder: (context, error, stackTrace) => _fallback(),
       );
     }
 
